@@ -40,7 +40,8 @@ export function validateProbe(probe, shot, film) {
 
 export function validateTimeline(film) {
   if (!film || !Number.isInteger(film.fps) || film.fps <= 0 ||
-      !Number.isInteger(film.width) || !Number.isInteger(film.height) ||
+      !Number.isInteger(film.width) || film.width <= 0 ||
+      !Number.isInteger(film.height) || film.height <= 0 ||
       !Array.isArray(film.shots) || !film.shots.length) throw new Error("Invalid timeline");
   let cursor = 0;
   const seenIds = new Set();

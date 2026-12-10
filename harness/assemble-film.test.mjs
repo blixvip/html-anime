@@ -19,6 +19,10 @@ const twoShots = [{ id: "scene-001", startFrame: 0, endFrame: 480, frames: 480 }
   { id: "scene-001", startFrame: 480, endFrame: 960, frames: 480 }];
 assert.throws(() => validateTimeline({ ...film, totalFrames: 960, shots: twoShots }), /Duplicate shot id: scene-001/);
 assert.throws(() => validateTimeline({ ...film, shots: [null] }), /Invalid timeline/);
+for (const dimension of ["width", "height"]) {
+  assert.throws(() => validateTimeline({ ...film, [dimension]: 0 }), /Invalid timeline/);
+  assert.throws(() => validateTimeline({ ...film, [dimension]: -1080 }), /Invalid timeline/);
+}
 const probe = { streams: [{ codec_type: "video", width: 1920, height: 1080,
   avg_frame_rate: "24/1", nb_frames: "480" }] };
 assert.doesNotThrow(() => validateProbe(probe, film.shots[0], film));
