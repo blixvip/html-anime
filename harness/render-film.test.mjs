@@ -76,6 +76,14 @@ for (const fps of [23, 25, 30, 60]) {
 }
 
 for (const dimension of ["width", "height"]) {
+  test(`validateRenderConfig rejects ${dimension} of 0`, () => {
+    assert.throws(() => validateRenderConfig({ ...film, [dimension]: 0 }), /Invalid timeline/);
+  });
+
+  test(`validateRenderConfig rejects negative ${dimension}`, () => {
+    assert.throws(() => validateRenderConfig({ ...film, [dimension]: -1080 }), /Invalid timeline/);
+  });
+
   test(`validateRenderConfig rejects ${dimension} above 3840`, () => {
     assert.throws(() => validateRenderConfig({ ...film, [dimension]: 3841 }), /Canvas exceeds renderer limit/);
   });
