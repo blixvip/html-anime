@@ -3,12 +3,27 @@ import { mkdtemp, mkdir, writeFile, readdir, rm } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { parseRate, validateProbe, validateTimeline, assembleFilm } from "./assemble-film.mjs";
+import { parseRate, validateProbe, validateTimeline, assembleFilm, appendStderrTail } from "./assemble-film.mjs";
 
 assert.equal(parseRate("24000/1000"), 24);
 assert.equal(parseRate("24/1"), 24);
 assert.throws(() => parseRate("24/0"), /denominator/);
 assert.throws(() => parseRate("bad"), /Invalid/);
+
+// Stderr capture keeps a long chunk's start and bounds only the accumulated tail.
+{
+  const line = `ERROR: real failure\n${"x".repeat(1200)}`;
+  assert.equal(appendStderrTail("", line), line);
+  const chunks = Array.from({ length: 6 }, (_, i) => `chunk-${i}: ${"y".repeat(1000)}\n`);
+  let captured = "";
+  for (const chunk of chunks) captured = appendStderrTail(captured, chunk);
+  const combined = chunks.join("");
+  assert.equal(captured.length, 4000);
+  assert.equal(captured, combined.slice(-4000));
+  assert.ok(captured.includes("chunk-3:"));
+  assert.equal(captured.includes("chunk-1:"), false);
+  assert.ok(captured.endsWith(`chunk-5: ${"y".repeat(1000)}\n`));
+}
 
 const film = { fps: 24, width: 1920, height: 1080, totalFrames: 480,
   shots: [{ id: "scene-001", startFrame: 0, endFrame: 480, frames: 480 }] };

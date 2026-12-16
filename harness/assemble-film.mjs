@@ -7,12 +7,19 @@ import { spawn } from "node:child_process";
  * Assemble already-rendered silent MP4 shots. No shell evaluation is used.
  * Each input must have exact dimensions, FPS, and frame count.
  */
+export const MAX_STDERR = 4000;
+
+export function appendStderrTail(previous, chunk, limit = MAX_STDERR) {
+  const next = previous + chunk.toString();
+  return next.length > limit ? next.slice(-limit) : next;
+}
+
 function run(binary, args) {
   return new Promise((resolveRun, reject) => {
     const child = spawn(binary, args, { stdio: ["ignore", "pipe", "pipe"] });
     let stdout = "", stderr = "";
     child.stdout.on("data", chunk => { stdout += chunk; });
-    child.stderr.on("data", chunk => { stderr += chunk; });
+    child.stderr.on("data", chunk => { stderr = appendStderrTail(stderr, chunk); });
     child.on("error", reject);
     child.on("close", code => code === 0 ? resolveRun(stdout) : reject(new Error(`${binary} exited ${code}: ${stderr.slice(-2500)}`)));
   });
