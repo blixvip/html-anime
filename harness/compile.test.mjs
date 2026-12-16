@@ -99,6 +99,35 @@ assert.equal(noonHexes.has("#e23b4a"), false);
 assert.match(tall.markdown, /tall frame/);
 assert.equal(tall.slug, "bell-rings-once");
 
+const multilineDialogue = compileBrief({
+  logline: "A bell rings once.",
+  seconds: 8,
+  aspect: "16:9",
+  script: "indigo",
+  dialogue: "  One line.\n\tSecond   line.  ",
+});
+assert.equal(multilineDialogue.ok, true);
+assert.match(multilineDialogue.markdown, /\n> One line\. Second line\.\n/);
+
+const collapsedAtLimit = compileBrief({
+  logline: "A bell rings once.",
+  seconds: 8,
+  aspect: "16:9",
+  script: "indigo",
+  dialogue: `${"a".repeat(90)}\n   \t  ${"b".repeat(89)}`,
+});
+assert.equal(collapsedAtLimit.ok, true);
+assert.equal(
+  compileBrief({
+    logline: "A bell rings once.",
+    seconds: 8,
+    aspect: "16:9",
+    script: "indigo",
+    dialogue: `${"a".repeat(90)}\n${"b".repeat(90)}`,
+  }).ok,
+  false,
+);
+
 assert.equal(compileBrief({ logline: "   ", seconds: 8, aspect: "16:9", script: "indigo" }).ok, false);
 assert.equal(
   compileBrief({ logline: "a".repeat(401), seconds: 8, aspect: "16:9", script: "indigo" }).ok,

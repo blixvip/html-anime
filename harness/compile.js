@@ -183,7 +183,7 @@ export function compileBrief(input) {
     return { ok: false, error: "Pick a color script." };
   }
 
-  const dialogue = String(source.dialogue ?? "").trim();
+  const dialogue = String(source.dialogue ?? "").trim().replace(/\s+/g, " ");
   if (dialogue.length > 180) {
     return { ok: false, error: "Keep the line under 180 characters." };
   }
