@@ -124,21 +124,25 @@ function renderSheet() {
   status.dataset.kind = "";
 }
 
-async function copyText(text, button, message) {
+const copyTimers = new WeakMap();
+
+async function copyText(text, button, target, message, fallbackMessage) {
   try {
     await navigator.clipboard.writeText(text);
-    const previous = button.textContent;
+    const previous = button.dataset.label ?? button.textContent;
+    button.dataset.label = previous;
     button.textContent = "Copied";
     status.dataset.kind = "";
     status.textContent = message;
-    window.setTimeout(() => {
+    window.clearTimeout(copyTimers.get(button));
+    copyTimers.set(button, window.setTimeout(() => {
       button.textContent = previous;
-    }, 1600);
+    }, 1600));
   } catch {
     status.dataset.kind = "err";
-    status.textContent = "Clipboard blocked. Select the sheet and copy it.";
+    status.textContent = fallbackMessage;
     const range = document.createRange();
-    range.selectNodeContents(out);
+    range.selectNodeContents(target);
     const selection = getSelection();
     selection.removeAllRanges();
     selection.addRange(range);
@@ -174,11 +178,23 @@ holdBtn.addEventListener("click", () => {
 copySheet.addEventListener("click", () => {
   const brief = compileBrief(readForm());
   if (!brief.ok) return;
-  copyText(brief.markdown, copySheet, "Sheet copied. Paste it as the first message.");
+  copyText(
+    brief.markdown,
+    copySheet,
+    out,
+    "Sheet copied. Paste it as the first message.",
+    "Clipboard blocked. Select the sheet and copy it.",
+  );
 });
 copyCommand.addEventListener("click", () => {
   const agent = AGENTS[readForm().agent] || AGENTS.claude;
-  copyText(agent.command, copyCommand, "Command copied.");
+  copyText(
+    agent.command,
+    copyCommand,
+    command,
+    "Command copied.",
+    "Clipboard blocked. Select the command and copy it.",
+  );
 });
 
 buildCells();
