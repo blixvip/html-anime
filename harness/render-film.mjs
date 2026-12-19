@@ -9,7 +9,7 @@ import { resolve, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { spawn } from "node:child_process";
 import { createRequire } from "node:module";
-import { validateTimeline } from "./assemble-film.mjs";
+import { validateTimeline, appendStderrTail } from "./assemble-film.mjs";
 
 const require = createRequire(import.meta.url);
 
@@ -98,7 +98,7 @@ export async function renderShots(timelinePath, htmlDir, outputDir, options = {}
           "-frames:v", String(shot.frames), destination
         ], { stdio: ["pipe", "ignore", "pipe"] });
         let stderr = "";
-        encoder.stderr.on("data", chunk => { stderr += chunk.toString().slice(-500); });
+        encoder.stderr.on("data", chunk => { stderr = appendStderrTail(stderr, chunk); });
         const exit = new Promise((res, rej) => {
           encoder.on("error", rej);
           encoder.on("close", code => code === 0 ? res() : rej(new Error(`ffmpeg failed (${code}): ${stderr.slice(-1000)}`)));
