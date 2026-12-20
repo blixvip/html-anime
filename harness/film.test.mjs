@@ -25,4 +25,20 @@ for (const bad of ["toString", "constructor", "__proto__"]) {
   assert.throws(() => compileFilm({ ...base, aspect: bad }), /Unsupported aspect ratio/);
   assert.throws(() => compileFilm({ ...base, script: bad }), /Unsupported color script/);
 }
+for (const bad of [{}, [], 42, true]) {
+  assert.throws(
+    () => compileFilm({ ...base, scenes: [{ seconds: 8, logline: bad }] }),
+    /Scene 1: logline must be a string/,
+  );
+  assert.throws(
+    () => compileFilm({ ...base, scenes: [{ seconds: 8, logline: "Ren waits.", dialogue: bad }] }),
+    /Scene 1: dialogue must be a string/,
+  );
+}
+// Missing/null loglines keep the existing readable error, and null dialogue is empty.
+assert.throws(() => compileFilm({ ...base, scenes: [{ seconds: 8, logline: null }] }), /Write the scene first/);
+assert.equal(
+  compileFilm({ ...base, scenes: [{ seconds: 8, logline: "Ren waits.", dialogue: null }] }).totalSeconds,
+  8,
+);
 console.log("Film compiler tests passed");

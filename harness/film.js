@@ -24,6 +24,10 @@ export function compileFilm(manifest) {
       throw new Error(`Scene ${i + 1}: duration must be 8, 12 or 20 seconds`);
     if (scene.characters !== undefined && (!Array.isArray(scene.characters) || scene.characters.some(id => !ids.has(id))))
       throw new Error(`Scene ${i + 1}: unknown character reference`);
+    if (scene.logline !== undefined && scene.logline !== null && typeof scene.logline !== "string")
+      throw new Error(`Scene ${i + 1}: logline must be a string`);
+    if (scene.dialogue !== undefined && scene.dialogue !== null && typeof scene.dialogue !== "string")
+      throw new Error(`Scene ${i + 1}: dialogue must be a string`);
     const result = compileBrief({
       logline: scene.logline, seconds: scene.seconds, aspect,
       script: scene.script ?? script, dialogue: scene.dialogue ?? ""
