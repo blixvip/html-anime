@@ -22,7 +22,7 @@
 </p>
 
 <p align="center">
-  🛠 <b>Built in the open</b> — 10 contributors · 11 good first issues · we review PRs within 24h → <a href="https://github.com/blixvip/html-anime/issues/17">start here</a>
+  🛠 <b>Built in the open</b> — 11 contributors · 7 good first issues · we review PRs within 24h → <a href="https://github.com/blixvip/html-anime/issues/17">start here</a>
 </p>
 
 An anime, written as HTML. You write a scene. [The site](https://blixvip.github.io/html-anime/) turns it into a shot sheet: holds, one expensive shot, a closed color script. Paste that sheet into Claude, Codex, Cursor, or Grok. The agent draws the frames.
@@ -176,7 +176,23 @@ npx hyperframes validate
 
 Thank you to everyone who has helped build html-anime. New here? Read [CONTRIBUTING.md](CONTRIBUTING.md) and pick one of the [good first issues](https://github.com/blixvip/html-anime/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22).
 
+<!-- contributors:start -->
+Everyone outside the core team who has had a pull request merged, most merged PRs first. Thank you all. 🙏
+
+| | Contributor | PRs | What they shipped |
+| --- | --- | ---: | --- |
+| <img src="https://github.com/Doomguy-BFG9000.png?size=64" width="32" height="32" alt=""> | [@Doomguy-BFG9000](https://github.com/Doomguy-BFG9000) | 5 | [#19](https://github.com/blixvip/html-anime/pull/19) Encode harness filesystem paths as file URLs<br>[#20](https://github.com/blixvip/html-anime/pull/20) Describe the film pipeline and prerequisites<br>[#31](https://github.com/blixvip/html-anime/pull/31) Preserve Unicode words in logline slugs<br>…and [2 more](https://github.com/blixvip/html-anime/pulls?q=is%3Apr+is%3Amerged+author%3ADoomguy-BFG9000) |
+| <img src="https://github.com/codedbypraneetha.png?size=64" width="32" height="32" alt=""> | [@codedbypraneetha](https://github.com/codedbypraneetha) | 2 | [#57](https://github.com/blixvip/html-anime/pull/57) Keep GSAP CDN version in sync<br>[#59](https://github.com/blixvip/html-anime/pull/59) Validate shot seconds against frame count |
+| <img src="https://github.com/bimboooo55.png?size=64" width="32" height="32" alt=""> | [@bimboooo55](https://github.com/bimboooo55) | 2 | [#61](https://github.com/blixvip/html-anime/pull/61) Reject zero or negative canvas dimensions in validateTimeline<br>[#62](https://github.com/blixvip/html-anime/pull/62) Collapse whitespace in dialogue like logline |
+| <img src="https://github.com/iamhero2709.png?size=64" width="32" height="32" alt=""> | [@iamhero2709](https://github.com/iamhero2709) | 1 | [#1](https://github.com/blixvip/html-anime/pull/1) Feature/short film engine |
+| <img src="https://github.com/ajwadtahmid.png?size=64" width="32" height="32" alt=""> | [@ajwadtahmid](https://github.com/ajwadtahmid) | 1 | [#21](https://github.com/blixvip/html-anime/pull/21) Read the composition id from the scene HTML in the renderer |
+| <img src="https://github.com/Aaqibhafeezkhan.png?size=64" width="32" height="32" alt=""> | [@Aaqibhafeezkhan](https://github.com/Aaqibhafeezkhan) | 1 | [#47](https://github.com/blixvip/html-anime/pull/47) Ignore generated film build output |
+| <img src="https://github.com/tridev-tej.png?size=64" width="32" height="32" alt=""> | [@tridev-tej](https://github.com/tridev-tej) | 1 | [#50](https://github.com/blixvip/html-anime/pull/50) Return an error from compileBrief when input is missing |
+| <img src="https://github.com/baoxiaohanly-cmd.png?size=64" width="32" height="32" alt=""> | [@baoxiaohanly-cmd](https://github.com/baoxiaohanly-cmd) | 1 | [#63](https://github.com/blixvip/html-anime/pull/63) Bound accumulated ffmpeg stderr tails |
+| <img src="https://github.com/BalderSKY.png?size=64" width="32" height="32" alt=""> | [@BalderSKY](https://github.com/BalderSKY) | 1 | [#64](https://github.com/blixvip/html-anime/pull/64) Restore copy button labels and select the right fallback |
+
 <a href="https://github.com/blixvip/html-anime/graphs/contributors"><img src="https://contrib.rocks/image?repo=blixvip/html-anime" alt="Contributors" /></a>
+<!-- contributors:end -->
 
 ## Community
 
