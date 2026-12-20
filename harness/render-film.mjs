@@ -4,7 +4,7 @@
  * Dependencies: npm install; ffmpeg on PATH; Chromium installed.
  * Browser capture is deterministic: GSAP timeline.seek(frame / fps) before each screenshot.
  */
-import { readFile, mkdir } from "node:fs/promises";
+import { readFile, mkdir, rm } from "node:fs/promises";
 import { resolve, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { spawn } from "node:child_process";
@@ -12,6 +12,18 @@ import { createRequire } from "node:module";
 import { validateTimeline, appendStderrTail } from "./assemble-film.mjs";
 
 const require = createRequire(import.meta.url);
+
+/**
+ * Stop a failed shot's encoder, wait for it to close, then delete its partial output.
+ * `closed` resolves on either "close" or "error" so spawn failures cannot hang cleanup.
+ */
+export async function discardPartialShot(encoder, destination, closed) {
+  if (encoder) {
+    if (!encoder.killed) encoder.kill("SIGKILL");
+    if (closed) await closed;
+  }
+  if (destination) await rm(destination, { force: true });
+}
 
 export function validateRenderConfig(film) {
   validateTimeline(film);
@@ -71,6 +83,8 @@ export async function renderShots(timelinePath, htmlDir, outputDir, options = {}
         reducedMotion: "reduce"
       });
       let encoder;
+      let destination;
+      let closed;
       try {
         // Supply pinned GSAP locally so rendering does not require network access.
         await page.route("**/gsap@*/dist/gsap.min.js",
@@ -90,7 +104,7 @@ export async function renderShots(timelinePath, htmlDir, outputDir, options = {}
         });
         const problems = checkComposition(actual, shot, film);
         if (problems.length > 0) throw new Error(`${shot.id}: ${problems.join("; ")}`);
-        const destination = join(output, `${shot.id}.mp4`);
+        destination = join(output, `${shot.id}.mp4`);
         encoder = spawn("ffmpeg", [
           "-y", "-f", "image2pipe", "-framerate", String(film.fps),
           "-vcodec", "png", "-i", "pipe:0", "-an", "-c:v", "libx264",
@@ -99,10 +113,15 @@ export async function renderShots(timelinePath, htmlDir, outputDir, options = {}
         ], { stdio: ["pipe", "ignore", "pipe"] });
         let stderr = "";
         encoder.stderr.on("data", chunk => { stderr = appendStderrTail(stderr, chunk); });
+        closed = new Promise(resolve => {
+          encoder.once("close", resolve);
+          encoder.once("error", resolve);
+        });
         const exit = new Promise((res, rej) => {
           encoder.on("error", rej);
           encoder.on("close", code => code === 0 ? res() : rej(new Error(`ffmpeg failed (${code}): ${stderr.slice(-1000)}`)));
         });
+        exit.catch(() => {});
         for (let frame = 0; frame < shot.frames; frame++) {
           await page.evaluate(({ id, time }) => {
             const tl = window.__timelines[id];
@@ -116,7 +135,7 @@ export async function renderShots(timelinePath, htmlDir, outputDir, options = {}
         await exit;
         console.log(`Rendered ${shot.id}: ${shot.frames} frames`);
       } catch (error) {
-        if (encoder && !encoder.killed) encoder.kill("SIGKILL");
+        await discardPartialShot(encoder, destination, closed);
         throw error;
       } finally {
         await page.close();

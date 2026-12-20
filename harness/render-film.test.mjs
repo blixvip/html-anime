@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { checkComposition, validateRenderConfig } from "./render-film.mjs";
+import { mkdtemp, writeFile, rm } from "node:fs/promises";
+import { existsSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { spawn } from "node:child_process";
+import { checkComposition, validateRenderConfig, discardPartialShot } from "./render-film.mjs";
 
 const film = { fps: 24, width: 1920, height: 1080, totalFrames: 480,
   shots: [{ id: "scene-001", seconds: 20, startFrame: 0, endFrame: 480, frames: 480 }] };
@@ -112,4 +117,43 @@ test("validateRenderConfig delegates shot continuity validation", () => {
 
 test("validateRenderConfig delegates total frame validation", () => {
   assert.throws(() => validateRenderConfig({ ...film, totalFrames: 481 }), /Total frame mismatch/);
+});
+
+test("discardPartialShot stops a running encoder and removes its partial output", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "html-anime-partial-"));
+  const destination = join(dir, "scene-001.mp4");
+  await writeFile(destination, "partial mp4");
+  const encoder = spawn(
+    process.execPath,
+    ["-e", "process.stdout.write('ready'); setInterval(() => {}, 1000)"],
+    { stdio: ["ignore", "pipe", "inherit"] },
+  );
+  await new Promise((resolve, reject) => {
+    encoder.stdout.once("data", resolve);
+    encoder.once("error", reject);
+  });
+  const closed = new Promise(resolve => encoder.once("close", resolve));
+  try {
+    await discardPartialShot(encoder, destination, closed);
+    assert.equal(existsSync(destination), false);
+    assert.notEqual(encoder.signalCode, null);
+  } finally {
+    if (encoder.exitCode === null && encoder.signalCode === null) encoder.kill("SIGKILL");
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("discardPartialShot removes output after the encoder already exited", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "html-anime-partial-"));
+  const destination = join(dir, "scene-001.mp4");
+  await writeFile(destination, "partial mp4");
+  const encoder = spawn(process.execPath, ["-e", "process.exit(1)"], { stdio: "ignore" });
+  const closed = new Promise(resolve => encoder.once("close", resolve));
+  await closed;
+  try {
+    await discardPartialShot(encoder, destination, closed);
+    assert.equal(existsSync(destination), false);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
 });
