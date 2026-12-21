@@ -1,5 +1,8 @@
 import { compileBrief, FPS, ASPECTS, SCRIPTS } from "./compile.js";
 
+// The only directory `npm run film:render` reads and `film:preview` writes: <FILM_DIR>/<shot.id>/index.html.
+const FILM_DIR = "build/preview";
+
 /**
  * Compile a film manifest into consecutive html-anime shot sheets.
  * This creates a production plan, not rendered video.
@@ -28,15 +31,17 @@ export function compileFilm(manifest) {
       throw new Error(`Scene ${i + 1}: logline must be a string`);
     if (scene.dialogue !== undefined && scene.dialogue !== null && typeof scene.dialogue !== "string")
       throw new Error(`Scene ${i + 1}: dialogue must be a string`);
+    const id = `scene-${String(i + 1).padStart(3, "0")}`;
     const result = compileBrief({
       logline: scene.logline, seconds: scene.seconds, aspect,
-      script: scene.script ?? script, dialogue: scene.dialogue ?? ""
+      script: scene.script ?? script, dialogue: scene.dialogue ?? "",
+      buildPath: `${FILM_DIR}/${id}/index.html`
     });
     if (!result.ok) throw new Error(`Scene ${i + 1}: ${result.error}`);
     const startFrame = cursor;
     cursor += result.frames;
     return {
-      id: `scene-${String(i + 1).padStart(3, "0")}`,
+      id,
       startFrame, endFrame: cursor, frames: result.frames,
       seconds: result.seconds, characterIds: scene.characters ?? [],
       sheet: result.markdown, slug: result.slug
