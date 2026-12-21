@@ -19,10 +19,98 @@ const require = createRequire(import.meta.url);
  */
 export async function discardPartialShot(encoder, destination, closed) {
   if (encoder) {
-    if (!encoder.killed) encoder.kill("SIGKILL");
+    if (!encoder.killed && encoder.exitCode === null && encoder.signalCode === null) encoder.kill("SIGKILL");
     if (closed) await closed;
   }
   if (destination) await rm(destination, { force: true });
+}
+
+export async function checkFfmpeg(command = "ffmpeg") {
+  return new Promise((resolve, reject) => {
+    const child = spawn(command, ["-version"], { stdio: "ignore" });
+    child.once("error", err => reject(err.code === "ENOENT" ? new Error("ffmpeg not found on PATH") : err));
+    child.once("close", (code, signal) => code === 0 ? resolve() : reject(new Error(`ffmpeg check failed (${code ?? signal})`)));
+  });
+}
+
+export async function pipeFramesToEncoder(encoder, frameCount, captureFrame) {
+  let stderr = "";
+  const onStderr = chunk => { stderr = appendStderrTail(stderr, chunk); };
+  encoder.stderr?.on("data", onStderr);
+  encoder.stdin.on("error", () => {});
+  const failure = (code, signal) => new Error(`ffmpeg failed (${code ?? signal}): ${stderr.slice(-1000)}`);
+  const spawnError = err => err.code === "ENOENT" ? new Error("ffmpeg not found on PATH") : err;
+  let finishedWriting = false;
+  let aborted = false;
+  let resolveExit;
+  let rejectExit;
+  let rejectAbort;
+  const exit = new Promise((resolve, reject) => {
+    resolveExit = resolve;
+    rejectExit = reject;
+  });
+  exit.catch(() => {});
+  const abort = new Promise((_resolve, reject) => {
+    rejectAbort = reject;
+  });
+  abort.catch(() => {});
+  const onError = err => {
+    encoder.off("close", onClose);
+    const wrapped = spawnError(err);
+    aborted = true;
+    rejectAbort(wrapped);
+    rejectExit(wrapped);
+  };
+  const onClose = (code, signal) => {
+    encoder.off("error", onError);
+    if (code === 0) {
+      if (!finishedWriting) {
+        aborted = true;
+        rejectAbort(new Error("ffmpeg exited early (0)"));
+      }
+      resolveExit();
+    } else {
+      const err = failure(code, signal);
+      aborted = true;
+      rejectAbort(err);
+      rejectExit(err);
+    }
+  };
+  const alreadyClosed =
+    (encoder.exitCode !== null || encoder.signalCode !== null) &&
+    encoder.stdin.destroyed &&
+    (!encoder.stderr || encoder.stderr.destroyed);
+  if (alreadyClosed) {
+    onClose(encoder.exitCode, encoder.signalCode);
+  } else {
+    encoder.once("error", onError);
+    encoder.once("close", onClose);
+  }
+  try {
+    for (let frame = 0; frame < frameCount; frame++) {
+      if (aborted || encoder.stdin.destroyed || encoder.stdin.writableEnded) await abort;
+      const pendingFrame = Promise.resolve().then(() => captureFrame(frame));
+      pendingFrame.catch(() => {});
+      const png = await Promise.race([pendingFrame, abort]);
+      if (aborted || encoder.stdin.destroyed || encoder.stdin.writableEnded) await abort;
+      if (!encoder.stdin.write(png)) {
+        let onDrain;
+        const drain = new Promise(resolve => { onDrain = resolve; encoder.stdin.once("drain", onDrain); });
+        try {
+          await Promise.race([drain, abort]);
+        } finally {
+          encoder.stdin.off("drain", onDrain);
+        }
+      }
+    }
+    finishedWriting = true;
+    if (!encoder.stdin.destroyed && !encoder.stdin.writableEnded) encoder.stdin.end();
+    await exit;
+  } finally {
+    encoder.off("error", onError);
+    encoder.off("close", onClose);
+    encoder.stderr?.off("data", onStderr);
+  }
 }
 
 export function validateRenderConfig(film) {
@@ -65,6 +153,7 @@ export function checkComposition(actual, shot, film) {
 export async function renderShots(timelinePath, htmlDir, outputDir, options = {}) {
   const film = JSON.parse(await readFile(resolve(timelinePath), "utf8"));
   validateRenderConfig(film);
+  await checkFfmpeg(options.ffmpegPath ?? "ffmpeg");
   const { chromium } = await import("playwright");
   const gsapSource = require.resolve("gsap/dist/gsap.min.js");
   const { readFile: read } = await import("node:fs/promises");
@@ -105,34 +194,24 @@ export async function renderShots(timelinePath, htmlDir, outputDir, options = {}
         const problems = checkComposition(actual, shot, film);
         if (problems.length > 0) throw new Error(`${shot.id}: ${problems.join("; ")}`);
         destination = join(output, `${shot.id}.mp4`);
-        encoder = spawn("ffmpeg", [
+        encoder = spawn(options.ffmpegPath ?? "ffmpeg", [
           "-y", "-f", "image2pipe", "-framerate", String(film.fps),
           "-vcodec", "png", "-i", "pipe:0", "-an", "-c:v", "libx264",
           "-pix_fmt", "yuv420p", "-r", String(film.fps),
           "-frames:v", String(shot.frames), destination
         ], { stdio: ["pipe", "ignore", "pipe"] });
-        let stderr = "";
-        encoder.stderr.on("data", chunk => { stderr = appendStderrTail(stderr, chunk); });
         closed = new Promise(resolve => {
           encoder.once("close", resolve);
           encoder.once("error", resolve);
         });
-        const exit = new Promise((res, rej) => {
-          encoder.on("error", rej);
-          encoder.on("close", code => code === 0 ? res() : rej(new Error(`ffmpeg failed (${code}): ${stderr.slice(-1000)}`)));
-        });
-        exit.catch(() => {});
-        for (let frame = 0; frame < shot.frames; frame++) {
+        await pipeFramesToEncoder(encoder, shot.frames, async frame => {
           await page.evaluate(({ id, time }) => {
             const tl = window.__timelines[id];
             tl.pause();
             tl.seek(time, false);
           }, { id: actual.id, time: frame / film.fps });
-          const png = await page.screenshot({ type: "png", animations: "allow" });
-          if (!encoder.stdin.write(png)) await new Promise(res => encoder.stdin.once("drain", res));
-        }
-        encoder.stdin.end();
-        await exit;
+          return page.screenshot({ type: "png", animations: "allow" });
+        });
         console.log(`Rendered ${shot.id}: ${shot.frames} frames`);
       } catch (error) {
         await discardPartialShot(encoder, destination, closed);
