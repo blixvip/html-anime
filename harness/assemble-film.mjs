@@ -26,9 +26,9 @@ function run(binary, args) {
 }
 
 export function parseRate(rate) {
-  if (typeof rate !== "string" || !/^\d+(\/\d+)?$/.test(rate)) throw new Error("Invalid frame rate");
+  if (typeof rate !== "string" || !/^\d+(\/\d+)?$/.test(rate)) throw new Error(`Invalid frame rate ${JSON.stringify(rate)}`);
   const [a, b = "1"] = rate.split("/").map(Number);
-  if (!b) throw new Error("Invalid frame rate denominator");
+  if (!b) throw new Error(`Invalid frame rate denominator in ${JSON.stringify(rate)}`);
   return a / b;
 }
 
@@ -36,11 +36,14 @@ export function validateProbe(probe, shot, film) {
   const stream = probe.streams?.find(s => s.codec_type === "video");
   if (!stream) throw new Error(`${shot.id}: no video stream`);
   if (stream.width !== film.width || stream.height !== film.height)
-    throw new Error(`${shot.id}: incorrect dimensions`);
-  if (Math.abs(parseRate(stream.avg_frame_rate) - film.fps) > 0.001)
-    throw new Error(`${shot.id}: incorrect FPS`);
+    throw new Error(`${shot.id}: incorrect dimensions (expected ${film.width}x${film.height}, got ${stream.width}x${stream.height})`);
+  let fps;
+  try { fps = parseRate(stream.avg_frame_rate); }
+  catch (err) { throw new Error(`${shot.id}: ${err.message}`); }
+  if (Math.abs(fps - film.fps) > 0.001)
+    throw new Error(`${shot.id}: incorrect FPS (expected ${film.fps}, got ${stream.avg_frame_rate})`);
   if (stream.nb_frames === undefined || Number(stream.nb_frames) !== shot.frames)
-    throw new Error(`${shot.id}: incorrect frame count (expected ${shot.frames})`);
+    throw new Error(`${shot.id}: incorrect frame count (expected ${shot.frames}, got ${stream.nb_frames ?? "none"})`);
   if (probe.streams.some(s => s.codec_type === "audio"))
     throw new Error(`${shot.id}: shot must be silent; mix audio after assembly`);
 }

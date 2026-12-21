@@ -7,8 +7,8 @@ import { parseRate, validateProbe, validateTimeline, assembleFilm, appendStderrT
 
 assert.equal(parseRate("24000/1000"), 24);
 assert.equal(parseRate("24/1"), 24);
-assert.throws(() => parseRate("24/0"), /denominator/);
-assert.throws(() => parseRate("bad"), /Invalid/);
+assert.throws(() => parseRate("24/0"), /denominator in "24\/0"/);
+assert.throws(() => parseRate("bad"), /Invalid frame rate "bad"/);
 
 // Stderr capture keeps a long chunk's start and bounds only the accumulated tail.
 {
@@ -41,8 +41,19 @@ for (const dimension of ["width", "height"]) {
 const probe = { streams: [{ codec_type: "video", width: 1920, height: 1080,
   avg_frame_rate: "24/1", nb_frames: "480" }] };
 assert.doesNotThrow(() => validateProbe(probe, film.shots[0], film));
-assert.throws(() => validateProbe({ streams: [{ ...probe.streams[0], width: 1080 }] }, film.shots[0], film), /dimensions/);
-assert.throws(() => validateProbe({ streams: [{ ...probe.streams[0], nb_frames: "479" }] }, film.shots[0], film), /frame count/);
+assert.throws(() => validateProbe({ streams: [{ ...probe.streams[0], width: 1080 }] }, film.shots[0], film),
+  /^Error: scene-001: incorrect dimensions \(expected 1920x1080, got 1080x1080\)$/);
+assert.throws(() => validateProbe({ streams: [{ ...probe.streams[0], avg_frame_rate: "30000/1001" }] }, film.shots[0], film),
+  /^Error: scene-001: incorrect FPS \(expected 24, got 30000\/1001\)$/);
+assert.throws(() => validateProbe({ streams: [{ ...probe.streams[0], avg_frame_rate: "0/0" }] }, film.shots[0], film),
+  /^Error: scene-001: Invalid frame rate denominator in "0\/0"$/);
+assert.throws(() => validateProbe({ streams: [{ ...probe.streams[0], nb_frames: "479" }] }, film.shots[0], film),
+  /^Error: scene-001: incorrect frame count \(expected 480, got 479\)$/);
+assert.throws(() => validateProbe({ streams: [{ ...probe.streams[0], nb_frames: undefined }] }, film.shots[0], film),
+  /^Error: scene-001: incorrect frame count \(expected 480, got none\)$/);
+// The finished film is checked with a synthetic { id: "final" } shot.
+assert.throws(() => validateProbe({ streams: [{ ...probe.streams[0], height: 720 }] }, { id: "final", frames: 480 }, film),
+  /^Error: final: incorrect dimensions \(expected 1920x1080, got 1920x720\)$/);
 assert.throws(() => validateProbe({ streams: [...probe.streams, { codec_type: "audio" }] }, film.shots[0], film), /silent/);
 
 // assembleFilm keeps its scratch directory out of the way: the .parts directory
