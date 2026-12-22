@@ -163,4 +163,24 @@ for (const script of Object.values(SCRIPTS)) {
 
 assert.deepEqual(Object.keys(ASPECTS), ["16:9", "9:16"]);
 
+// Optional `buildPath` (blixvip/html-anime#26): only a non-empty string overrides the destination,
+// the return shape is unchanged, and the Build line stays one line with its trailing period.
+{
+  const input = { logline: "A bell rings once.", seconds: 8, aspect: "16:9", script: "indigo" };
+  const keys = Object.keys(compileBrief(input)).sort();
+  for (const buildPath of ["build/preview/scene-001/index.html", "  build/preview/scene-002/index.html  "]) {
+    const sheet = compileBrief({ ...input, buildPath });
+    assert.equal(sheet.ok, true);
+    assert.ok(sheet.markdown.includes(`\nWrite ${buildPath.trim()}.\n`));
+    assert.equal(sheet.markdown.includes("films/bell-rings-once"), false);
+    assert.equal(sheet.slug, "bell-rings-once");
+    assert.deepEqual(Object.keys(sheet).sort(), keys);
+  }
+  for (const buildPath of [undefined, null, "", "   ", 42, {}, ["x"]]) {
+    const sheet = compileBrief({ ...input, buildPath });
+    assert.equal(sheet.ok, true);
+    assert.ok(sheet.markdown.includes("\nWrite films/bell-rings-once/index.html.\n"));
+  }
+}
+
 console.log("compile: ok");

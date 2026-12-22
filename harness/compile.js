@@ -154,7 +154,8 @@ function clock(seconds) {
 
 /**
  * Build the shot sheet an agent follows.
- * @param {{logline: string, seconds: number|string, aspect: "16:9"|"9:16", script: string, dialogue?: string}} input
+ * @param {{logline: string, seconds: number|string, aspect: "16:9"|"9:16", script: string, dialogue?: string, buildPath?: string}} input
+ *   `buildPath` replaces the destination in the Build line; anything but a non-empty string keeps `films/<slug>/index.html`.
  * @returns {{ok: true, markdown: string, slug: string, seconds: number, frames: number, width: number, height: number, script: string} | {ok: false, error: string}}
  *   `ok: false` with a readable `error` when the input breaks a sheet rule; nothing throws.
  */
@@ -190,6 +191,8 @@ export function compileBrief(input) {
 
   const shots = shotPlan(seconds);
   const slug = slugFrom(logline);
+  const buildPath = typeof source.buildPath === "string" ? source.buildPath.trim() : "";
+  const destination = buildPath || `films/${slug}/index.html`;
   const frameLine =
     source.aspect === "9:16"
       ? "Compose the tall frame. The head sits in the upper half. Type sits in the lower fifth."
@@ -234,7 +237,7 @@ export function compileBrief(input) {
     dialogueBlock,
     "",
     "## Build",
-    `Write films/${slug}/index.html.`,
+    `Write ${destination}.`,
     "Read, in order: skills/html-anime-direct/SKILL.md, skills/html-anime-cel/SKILL.md, skills/html-anime-timing/SKILL.md, skills/html-anime-camera/SKILL.md, skills/html-anime-render/SKILL.md.",
     "films/roof/index.html shows the file shape and the color-dip cut. Draw this sheet, not a remix of that film.",
     "Use only the hexes above. One sakuga shot.",
