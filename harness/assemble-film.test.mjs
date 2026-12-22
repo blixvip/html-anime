@@ -66,16 +66,22 @@ const twoShotFilm = { fps: 24, width: 1920, height: 1080, totalFrames: 48,
   ] };
 
 // Stands in for ffmpeg/ffprobe so the test needs no FFmpeg install.
-function fakeToolchain(target, { failOnConcat = false } = {}) {
+const h264Defaults = { codec_name: "h264", profile: "High", level: 40, pix_fmt: "yuv420p",
+  time_base: "1/24000", extradata: "0164002aff", extradata_size: 5 };
+
+// probeOverrides[i] changes the reported stream fields of shot i (the final probe is never overridden).
+function fakeToolchain(target, { failOnConcat = false, probeOverrides = [] } = {}) {
   let probes = 0;
   return async (binary, args) => {
     if (binary === "ffprobe") {
-      const frames = probes < target.shots.length ? target.shots[probes].frames : target.totalFrames;
+      const index = probes;
+      const frames = index < target.shots.length ? target.shots[index].frames : target.totalFrames;
+      const extra = index < target.shots.length ? (probeOverrides[index] ?? {}) : {};
       probes++;
       return JSON.stringify({ streams: [{ codec_type: "video", width: target.width,
-        height: target.height, avg_frame_rate: "24/1", nb_frames: String(frames) }] });
+        height: target.height, avg_frame_rate: "24/1", nb_frames: String(frames), ...h264Defaults, ...extra }] });
     }
-    if (failOnConcat && args.includes("-filter_complex")) throw new Error("ffmpeg exited 1: concat failed");
+    if (failOnConcat && (args.includes("-filter_complex") || args.includes("concat"))) throw new Error("ffmpeg exited 1: concat failed");
     await writeFile(args[args.length - 1], "");
     return "";
   };
@@ -102,6 +108,48 @@ try {
   await rm(success.root, { recursive: true, force: true });
 }
 
+// Shots that already share codec, pix_fmt and time_base are joined with the
+// concat demuxer and stream copy: no shot or final frame is re-encoded.
+const copyFixture = await partsFixture();
+try {
+  const calls = [];
+  const toolchain = fakeToolchain(twoShotFilm);
+  await assembleFilm(copyFixture.timelinePath, copyFixture.shotsDirectory, copyFixture.output,
+    { runCommand: async (binary, args) => { calls.push([binary, args]); return toolchain(binary, args); } });
+  const encodes = calls.filter(([binary, args]) => binary === "ffmpeg" && args.includes("libx264")).length;
+  assert.equal(encodes, 0, `matching shots are stream-copied, not re-encoded (libx264 runs: ${encodes})`);
+  const join = calls.find(([binary, args]) => binary === "ffmpeg" && args.includes("concat"));
+  assert.ok(join, "a concat demuxer join is run");
+  assert.ok(join[1].includes("copy"), "the concat join uses -c copy");
+} finally {
+  await rm(copyFixture.root, { recursive: true, force: true });
+}
+
+// Shots whose parameter sets differ, or that are not already H.264 yuv420p,
+// must take the re-encoding fallback, never the stream copy.
+for (const [label, override] of [
+  ["profile", { profile: "Main" }],
+  ["level", { level: 41 }],
+  ["extradata", { extradata: "0164002bff", extradata_size: 5 }],
+  ["time_base", { time_base: "1/12288" }],
+  ["pix_fmt", { pix_fmt: "yuv444p" }],
+  ["codec", { codec_name: "hevc" }],
+]) {
+  const mismatch = await partsFixture();
+  try {
+    const calls = [];
+    const toolchain = fakeToolchain(twoShotFilm, { probeOverrides: [{}, override] });
+    await assembleFilm(mismatch.timelinePath, mismatch.shotsDirectory, mismatch.output,
+      { runCommand: async (binary, args) => { calls.push([binary, args]); return toolchain(binary, args); } });
+    const copies = calls.filter(([binary, args]) => binary === "ffmpeg" && args.includes("copy")).length;
+    const encodes = calls.filter(([binary, args]) => binary === "ffmpeg" && args.includes("libx264")).length;
+    assert.equal(copies, 0, `a differing ${label} is not stream-copied`);
+    assert.equal(encodes, 3, `a differing ${label} takes the re-encoding fallback (libx264 runs: ${encodes})`);
+  } finally {
+    await rm(mismatch.root, { recursive: true, force: true });
+  }
+}
+
 const failure = await partsFixture();
 try {
   await assert.rejects(
@@ -122,7 +170,7 @@ try {
   await assembleFilm(kept.timelinePath, kept.shotsDirectory, kept.output,
     { runCommand: fakeToolchain(twoShotFilm) });
   delete process.env.HTML_ANIME_KEEP_PARTS;
-  assert.deepEqual((await readdir(staleDir)).sort(), ["part-000.mp4", "part-001.mp4"],
+  assert.deepEqual((await readdir(staleDir)).sort(), ["concat.txt"],
     "stale parts are cleared before encoding and kept when HTML_ANIME_KEEP_PARTS=1");
 } finally {
   delete process.env.HTML_ANIME_KEEP_PARTS;
