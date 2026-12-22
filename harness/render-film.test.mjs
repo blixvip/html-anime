@@ -5,7 +5,7 @@ import { existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawn } from "node:child_process";
-import { checkComposition, validateRenderConfig, discardPartialShot } from "./render-film.mjs";
+import { checkComposition, validateRenderConfig, discardPartialShot, checkFfmpeg, pipeFramesToEncoder } from "./render-film.mjs";
 
 const film = { fps: 24, width: 1920, height: 1080, totalFrames: 480,
   shots: [{ id: "scene-001", seconds: 20, startFrame: 0, endFrame: 480, frames: 480 }] };
@@ -156,4 +156,100 @@ test("discardPartialShot removes output after the encoder already exited", async
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
+});
+
+test("checkFfmpeg reports a missing binary", async () => {
+  await assert.rejects(checkFfmpeg("ffmpeg-does-not-exist-html-anime-test"), /ffmpeg not found on PATH/);
+});
+
+test("checkFfmpeg reports a failed version check", async () => {
+  await assert.rejects(checkFfmpeg(process.execPath), /ffmpeg check failed \(\d+\)/);
+});
+
+test("renderer CLI reports missing ffmpeg before creating output", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "html-anime-render-"));
+  const timeline = join(dir, "timeline.json");
+  const output = join(dir, "output");
+  try {
+    await writeFile(timeline, JSON.stringify(film));
+    const child = spawn(process.execPath, ["harness/render-film.mjs", timeline, dir, output], {
+      cwd: new URL("..", import.meta.url), env: { ...process.env, PATH: "" }, stdio: ["ignore", "ignore", "pipe"]
+    });
+    let stderr = "";
+    child.stderr.on("data", chunk => { stderr += chunk; });
+    const code = await new Promise((resolve, reject) => {
+      child.once("error", reject);
+      child.once("close", resolve);
+    });
+    assert.equal(code, 1);
+    assert.equal(stderr.trim(), "ffmpeg not found on PATH");
+    assert.equal(existsSync(output), false);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("pipeFramesToEncoder reports a missing binary", async () => {
+  const encoder = spawn("ffmpeg-does-not-exist-html-anime-test", [], { stdio: ["pipe", "ignore", "pipe"] });
+  await assert.rejects(pipeFramesToEncoder(encoder, 1, () => Buffer.alloc(1024)), /ffmpeg not found on PATH/);
+});
+
+test("pipeFramesToEncoder stops waiting for drain when the encoder fails", { timeout: 5000 }, async () => {
+  const encoder = spawn(process.execPath, ["-e", "setTimeout(() => { process.stderr.write('bad codec'); process.exitCode = 1; }, 100)"], {
+    stdio: ["pipe", "ignore", "pipe"]
+  });
+  let backpressure = false;
+  const write = encoder.stdin.write.bind(encoder.stdin);
+  encoder.stdin.write = chunk => {
+    const result = write(chunk);
+    if (!result) backpressure = true;
+    return result;
+  };
+  await assert.rejects(pipeFramesToEncoder(encoder, 2, () => Buffer.alloc(1024 * 1024)), /ffmpeg failed \(1\):.*bad codec/);
+  assert.equal(backpressure, true);
+  assert.equal(encoder.stdin.listenerCount("drain"), 0);
+});
+
+test("pipeFramesToEncoder rejects when the encoder exits early with success", { timeout: 5000 }, async () => {
+  const encoder = spawn(process.execPath, ["-e", "process.exit(0)"], { stdio: ["pipe", "ignore", "pipe"] });
+  await assert.rejects(pipeFramesToEncoder(encoder, 1, () => new Promise(() => {})), /ffmpeg exited early \(0\)/);
+});
+
+test("pipeFramesToEncoder handles a capture rejection after encoder failure", { timeout: 5000 }, async () => {
+  const encoder = spawn(process.execPath, ["-e", "process.stderr.write('bad codec'); process.exitCode = 1"], {
+    stdio: ["pipe", "ignore", "pipe"]
+  });
+  let rejectFrame;
+  const frame = new Promise((resolve, reject) => { rejectFrame = reject; });
+  const unhandled = [];
+  const onUnhandled = error => { unhandled.push(error); };
+  process.on("unhandledRejection", onUnhandled);
+  try {
+    await assert.rejects(pipeFramesToEncoder(encoder, 1, () => frame), /ffmpeg failed \(1\):.*bad codec/);
+    rejectFrame(new Error("page closed"));
+    await new Promise(resolve => setImmediate(resolve));
+    assert.deepEqual(unhandled, []);
+  } finally {
+    process.off("unhandledRejection", onUnhandled);
+  }
+});
+
+test("pipeFramesToEncoder writes every frame", { timeout: 5000 }, async () => {
+  const encoder = spawn(process.execPath, ["-e", "let data = ''; process.stdin.on('data', chunk => data += chunk); process.stdin.on('end', () => { process.stdout.write(data); });"], {
+    stdio: ["pipe", "pipe", "pipe"]
+  });
+  let output = "";
+  encoder.stdout.on("data", chunk => { output += chunk; });
+  await pipeFramesToEncoder(encoder, 3, frame => Buffer.from(String(frame)));
+  assert.equal(output, "012");
+  assert.equal(encoder.listenerCount("error"), 0);
+  assert.equal(encoder.listenerCount("close"), 0);
+});
+
+test("pipeFramesToEncoder rejects immediately when the encoder already closed", { timeout: 5000 }, async () => {
+  const encoder = spawn(process.execPath, ["-e", "process.exit(1)"], { stdio: ["pipe", "ignore", "pipe"] });
+  await new Promise(resolve => encoder.once("close", resolve));
+  let captured = 0;
+  await assert.rejects(pipeFramesToEncoder(encoder, 2, () => { captured++; return Buffer.alloc(4); }), /ffmpeg failed \(1\):/);
+  assert.equal(captured, 0);
 });
