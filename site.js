@@ -226,7 +226,7 @@ for (const still of document.querySelectorAll(".still")) {
     const started = film.play();
     if (started) started.catch(() => {});
     for (const item of document.querySelectorAll(".still")) {
-      item.classList.toggle("is-on", item === still);
+      item.setAttribute("aria-pressed", String(item === still));
     }
   });
 }

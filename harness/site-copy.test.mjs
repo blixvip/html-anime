@@ -1,5 +1,6 @@
 import test, { afterEach, before, beforeEach } from "node:test";
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 
 class FakeClassList {
   constructor() {
@@ -28,6 +29,7 @@ class FakeElement {
     this.style = { setProperty() {} };
     this.classList = new FakeClassList();
     this.children = [];
+    this.attributes = new Map();
     this.listeners = new Map();
     this.textContent = "";
     this.value = "";
@@ -37,6 +39,14 @@ class FakeElement {
   addEventListener(type, listener) {
     if (!this.listeners.has(type)) this.listeners.set(type, []);
     this.listeners.get(type).push(listener);
+  }
+
+  setAttribute(name, value) {
+    this.attributes.set(name, String(value));
+  }
+
+  getAttribute(name) {
+    return this.attributes.get(name) ?? null;
   }
 
   append(child) {
@@ -73,6 +83,13 @@ elements.get("#copy-sheet").textContent = "Copy sheet";
 elements.get("#copy-command").textContent = "Copy command";
 elements.get(".film").play = () => Promise.resolve();
 
+const stills = [6, 22, 32].map((time) => {
+  const still = new FakeElement("button");
+  still.dataset.time = String(time);
+  still.setAttribute("aria-pressed", "false");
+  return still;
+});
+
 let rangeTarget = null;
 let selectionRange = null;
 let clipboardRejects = false;
@@ -100,8 +117,8 @@ const documentStub = {
   querySelector(selector) {
     return elements.get(selector) ?? null;
   },
-  querySelectorAll() {
-    return [];
+  querySelectorAll(selector) {
+    return selector === ".still" ? stills : [];
   },
   createElement(tagName) {
     return new FakeElement(tagName);
@@ -239,4 +256,27 @@ test("blocked Copy sheet selects the sheet text and points at the sheet", async 
   assert.equal(rangeTarget, elements.get("#out"));
   assert.ok(selectionRange);
   assert.equal(sheetButton.textContent, "Copy sheet");
+});
+
+test("choosing a still seeks the film and presses only that still", () => {
+  for (const chosen of [stills[1], stills[2]]) {
+    chosen.click();
+    assert.equal(elements.get(".film").currentTime, Number(chosen.dataset.time));
+    assert.deepEqual(
+      stills.map((still) => still.getAttribute("aria-pressed")),
+      stills.map((still) => String(still === chosen)),
+    );
+  }
+});
+
+test("every still is labelled with the time it jumps to and starts unpressed", async () => {
+  const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
+  const tags = html.match(/<button[^>]*class="still"[^>]*>/g) ?? [];
+  assert.equal(tags.length, 5);
+  for (const tag of tags) {
+    const time = Number(tag.match(/data-time="(\d+)"/)[1]);
+    const stamp = `${Math.floor(time / 60)}:${String(time % 60).padStart(2, "0")}`;
+    assert.ok(tag.includes(`aria-label="Jump to ${stamp}: `), tag);
+    assert.ok(tag.includes('aria-pressed="false"'), tag);
+  }
 });
