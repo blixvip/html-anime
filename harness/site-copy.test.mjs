@@ -53,11 +53,6 @@ class FakeElement {
 }
 
 const selectors = [
-  "#stage",
-  "#frame",
-  "#counter",
-  "#cells",
-  "#hold",
   "#sheet",
   "#out",
   "#status",
@@ -79,6 +74,7 @@ let clipboardRejects = false;
 let clipboardWrites = [];
 let timers = new Map();
 let nextTimerId = 1;
+let intervals = 0;
 const formValues = {
   logline: "On a roof in the rain, a red moon opens and a line of light falls.",
   dialogue: "The rain hid the sound of the blade.",
@@ -117,13 +113,10 @@ const documentStub = {
 };
 
 const windowStub = {
-  matchMedia() {
-    return { matches: false };
-  },
   setInterval() {
-    return 1;
+    intervals += 1;
+    return intervals;
   },
-  clearInterval() {},
   setTimeout(callback, delay) {
     const id = nextTimerId++;
     timers.set(id, { callback, delay, cleared: false });
@@ -192,6 +185,10 @@ function advanceTimers() {
     if (!timer.cleared) timer.callback();
   }
 }
+
+test("loading the page starts no interval", () => {
+  assert.equal(intervals, 0);
+});
 
 test("double clicking a copy button restores its original label", async () => {
   for (const selector of ["#copy-sheet", "#copy-command"]) {
