@@ -24,6 +24,8 @@ Assembly re-encodes each shot into `<output>.parts/` and removes that directory 
 
 This renderer seeks the paused GSAP timeline to each exact 24 FPS frame and pipes screenshots into FFmpeg. Rendering 1,440 frames at 1920×1080 can take significant CPU time and disk space. Each scene must have a `data-composition-id="film"` root and a synchronous `window.__timelines.film` GSAP timeline. For reproducibility the renderer serves GSAP from the pinned local npm dependency rather than the CDN.
 
+Before it opens a browser, the renderer reads every scene and stops if one breaks the timeline rules in `skills/html-anime-render/SKILL.md`: async code or timers, `Math.random()`, reading the clock, `repeat: -1`, animating `visibility` or `display`, or a remote script other than the pinned GSAP. The error lists the scene, line and rule. To check a scene on its own, run `node harness/lint-scene.mjs path/to/index.html`. This catches mistakes; it does not make an untrusted scene safe to run.
+
 **Known limitations:** HTML/SVG preview art is deliberately basic, no TTS/music, no LLM-generated art, no scene QA, and no security sandbox for untrusted generated HTML. Only render trusted local scenes. The render/assembly path needs execution and visual review before production use.
 
 ## Independent repository transition
