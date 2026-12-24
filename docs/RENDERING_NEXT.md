@@ -9,7 +9,7 @@ npm test
 npm run film:demo
 ```
 
-The output is in `build/moonlight-promise/`. Each sheet's Build line targets `build/preview/scene-NNN/index.html`, the only location `npm run film:render` reads. An animation agent should use each generated sheet and the original five skills to create a HyperFrames-valid HTML composition for each scene. Preserve character continuity from the manifest. Run `npx hyperframes lint` and `npx hyperframes validate` in each composition directory.
+The output is in `build/moonlight-promise/`. Each sheet's Build line targets `build/preview/scene-NNN/index.html`, the only location `npm run film:render` reads. An animation agent should use each generated sheet with the original five skills and `skills/html-anime-continuity/SKILL.md` to create a HyperFrames-valid HTML composition for each scene. Preserve character continuity from the manifest. Run `npx hyperframes lint` and `npx hyperframes validate` in each composition directory.
 
 ## Next implementation requirements
 

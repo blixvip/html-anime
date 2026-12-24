@@ -35,7 +35,7 @@ export function compileFilm(manifest) {
     const result = compileBrief({
       logline: scene.logline, seconds: scene.seconds, aspect,
       script: scene.script ?? script, dialogue: scene.dialogue ?? "",
-      buildPath: `${FILM_DIR}/${id}/index.html`
+      buildPath: `${FILM_DIR}/${id}/index.html`, filmScene: true
     });
     if (!result.ok) throw new Error(`Scene ${i + 1}: ${result.error}`);
     const startFrame = cursor;
