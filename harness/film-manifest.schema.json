@@ -1,0 +1,79 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "html-anime film manifest",
+  "description": "Input to the multi-scene film pipeline. Audio cues and asset references are not part of version 1.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["title", "scenes"],
+  "properties": {
+    "$schema": {
+      "description": "Optional link to this file, so editors can autocomplete and check the manifest.",
+      "type": "string"
+    },
+    "version": {
+      "description": "Manifest format version. A manifest without one is read as version 1.",
+      "const": 1,
+      "default": 1
+    },
+    "title": {
+      "description": "Film title. Cannot be blank.",
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "aspect": {
+      "description": "Frame shape for every scene.",
+      "enum": ["16:9", "9:16"],
+      "default": "16:9"
+    },
+    "script": {
+      "description": "Color script for scenes that do not set their own.",
+      "enum": ["indigo", "eclipse", "noon", "festival"],
+      "default": "indigo"
+    },
+    "characters": {
+      "description": "Character registry. IDs must be unique. Extra fields are allowed and are copied into the shot sheets.",
+      "type": "array",
+      "default": [],
+      "items": {
+        "type": "object",
+        "required": ["id"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9_-]+$" },
+          "name": { "type": "string" },
+          "appearance": { "type": "string" },
+          "costume": { "type": "string" }
+        }
+      }
+    },
+    "scenes": {
+      "description": "Scenes in playback order.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["seconds"],
+        "properties": {
+          "seconds": { "enum": [8, 12, 20] },
+          "logline": {
+            "description": "What happens in the scene, under 400 characters. A blank logline is rejected when the scene is compiled.",
+            "type": ["string", "null"]
+          },
+          "dialogue": {
+            "description": "One spoken line, under 180 characters.",
+            "type": ["string", "null"]
+          },
+          "script": {
+            "description": "Color script for this scene. Falls back to the film's.",
+            "enum": ["indigo", "eclipse", "noon", "festival", null]
+          },
+          "characters": {
+            "description": "IDs from the character registry.",
+            "type": "array",
+            "items": { "type": "string" }
+          }
+        }
+      }
+    }
+  }
+}
