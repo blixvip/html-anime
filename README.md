@@ -139,6 +139,7 @@ that those features are implemented.
 - `harness/preview-film.mjs` — timeline to scene HTML
 - `harness/render-film.mjs` and `harness/assemble-film.mjs` — scene HTML to silent scene MP4s, then the assembled film
 - `media/film.mp4` — Kokuyō, the film
+- `media/film.vtt` — its English captions
 - `media/city.jpg`, `media/moon.jpg`, `media/fight.jpg`, `media/helm.jpg`, `media/ren.jpg` — stills from it
 - `films/roof/` — an 8 second reference. File shape and the color-dip cut, not a film to remix
 - `AGENTS.md` — the contract

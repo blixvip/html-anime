@@ -47,8 +47,10 @@
         </div>
 
       <section class="theater" id="film">
+        <h2>Film</h2>
         <video class="film" controls poster="media/city.jpg" preload="metadata" playsinline>
           <source src="media/film.mp4" type="video/mp4" />
+          <track kind="captions" src="media/film.vtt" srclang="en" label="English" />
         </video>
         <div class="stills">
           <button type="button" class="still" data-time="6">
@@ -68,6 +70,16 @@
           </button>
         </div>
         <p class="film-note">Kokuyō · 1:20 · click a frame</p>
+        <h3 id="transcript-label">Transcript</h3>
+        <ul class="transcript" aria-labelledby="transcript-label">
+          <li>A thousand years ago, the moon shattered.</li>
+          <li>Its light fell to earth as steel.</li>
+          <li><b>Kokuyō:</b> The moon's last light… give it to the dark.</li>
+          <li><b>Ren:</b> It broke once. Never again.</li>
+          <li><b>Sōen:</b> Light never breaks, Ren. It only scatters.</li>
+          <li><b>Ren:</b> Tsukikage-ryū, final form—</li>
+          <li><b>Ren:</b> —Mangetsu.</li>
+        </ul>
       </section>
 
       <div class="hero hero-rest">
