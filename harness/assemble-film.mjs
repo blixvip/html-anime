@@ -1,7 +1,7 @@
 import { readFile, writeFile, mkdir, rm } from "node:fs/promises";
 import { resolve, join } from "node:path";
-import { pathToFileURL } from "node:url";
 import { spawn } from "node:child_process";
+import { isMain } from "./is-main.js";
 
 /**
  * Assemble already-rendered silent MP4 shots. No shell evaluation is used.
@@ -145,7 +145,7 @@ export async function assembleFilm(timelinePath, shotsDirectory, outputPath, opt
   }
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+if (isMain(import.meta.url)) {
   const [timeline, shotDir, output] = process.argv.slice(2);
   if (!timeline || !shotDir || !output) {
     console.error("Usage: node harness/assemble-film.mjs <timeline.json> <rendered-shots-dir> <output.mp4>");

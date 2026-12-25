@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { cp, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { cp, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -17,12 +17,17 @@ try {
   );
   const harness = join(dir, "harness");
   await cp(new URL(".", import.meta.url), harness, { recursive: true });
-  for (const name of ["assemble-film", "preview-film", "render-film"]) {
-    const result = spawnSync(process.execPath, [join(harness, `${name}.mjs`)], { encoding: "utf8" });
-    assert.ifError(result.error);
-    assert.equal(result.status, 2, `${name}: ${result.stderr}`);
-    assert.match(result.stderr, /Usage: node harness\//);
-    assert.equal(result.stdout, "");
+  // Node resolves symlinks in import.meta.url but not in process.argv[1].
+  const linked = join(dir, "linked harness");
+  await symlink(harness, linked, "junction");
+  for (const base of [harness, linked]) {
+    for (const name of ["assemble-film", "preview-film", "render-film"]) {
+      const result = spawnSync(process.execPath, [join(base, `${name}.mjs`)], { encoding: "utf8" });
+      assert.ifError(result.error);
+      assert.equal(result.status, 2, `${name}: ${result.stderr}`);
+      assert.match(result.stderr, /Usage: node harness\//);
+      assert.equal(result.stdout, "");
+    }
   }
 
   const output = join(dir, "preview #100%");
