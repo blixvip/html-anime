@@ -1,4 +1,6 @@
 {
+  "$schema": "../harness/film-manifest.schema.json",
+  "version": 1,
   "title": "Moonlight Promise",
   "aspect": "16:9",
   "script": "indigo",

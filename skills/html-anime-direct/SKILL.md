@@ -27,6 +27,8 @@ Then read, in this order, and follow them. They own their subjects. Do not resta
 3. `skills/html-anime-camera/SKILL.md` — the cut and the lens
 4. `skills/html-anime-render/SKILL.md` — the file
 
+If the sheet opens with a `# Continuity contract`, it is one scene of a film. `skills/html-anime-continuity/SKILL.md` owns what stays the same between scenes and where the file goes.
+
 `films/roof/index.html` is the file shape and the color-dip cut. It is not a character, a plot, or a palette to reuse.
 
 Done when `npx hyperframes lint` and `npx hyperframes validate` pass in the film directory, the shot times still sum to the runtime, and one shot is the sakuga shot.

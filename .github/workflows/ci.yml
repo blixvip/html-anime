@@ -4,9 +4,10 @@ name: CI
 # reports for itself instead of review starting with "did you run the tests?".
 #
 # This installs npm dependencies but deliberately does NOT run
-# `npx playwright install chromium`: the four test files are pure Node
-# assertions and never launch a browser. Rendering a film needs Chromium and
-# FFmpeg, and that is not what this job checks.
+# `npx playwright install chromium`: the harness test files are pure Node
+# tests (some use `node:test`, others top-level assertions) and never launch a
+# browser. Rendering a film needs Chromium and FFmpeg, and that is not what
+# this job checks.
 
 on:
   pull_request:
@@ -25,8 +26,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: npm
 
-      # No package-lock.json is committed, so npm ci and the npm cache are unavailable.
-      - run: npm install
+      - run: npm ci
 
       - run: npm test

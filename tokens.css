@@ -1,5 +1,4 @@
-/* Desk tokens. Film colors default to the indigo script in harness/compile.js.
-   site.js replaces the --film-* values when the color script changes. */
+/* Desk tokens. --film-accent matches the indigo script in harness/compile.js. */
 :root {
   --paper: #eef0f4;
   --paper-2: #f7f8fb;
@@ -12,16 +11,7 @@
   --font-display: "Familjen Grotesk", "Segoe UI", sans-serif;
   --font-body: Outfit, "Segoe UI", sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, monospace;
-  --film-sky: #1b2d6b;
-  --film-ink: #101628;
-  --film-moon: #d5e2ff;
   --film-accent: #e23b4a;
-  --film-practical: #f0c36a;
-  --film-iris: #e7a04a;
-  --film-skin: #f0c2ae;
-  --film-hair: #16141c;
-  --film-sclera: #f6f3ee;
-  --film-line: #e7eefc;
   --space-2: 8px;
   --space-3: 12px;
   --space-4: 16px;
