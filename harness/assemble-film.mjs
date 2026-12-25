@@ -14,7 +14,7 @@ export function appendStderrTail(previous, chunk, limit = MAX_STDERR) {
   return next.length > limit ? next.slice(-limit) : next;
 }
 
-function run(binary, args) {
+export function run(binary, args) {
   return new Promise((resolveRun, reject) => {
     const child = spawn(binary, args, { stdio: ["ignore", "pipe", "pipe"] });
     let stdout = "", stderr = "";

@@ -76,7 +76,7 @@ Each scene is refused unless its root element matches the timeline:
 - `data-duration` is that scene's `seconds`, not the film's `totalSeconds`.
 - `data-width` and `data-height` are the film's `width` and `height`. Every scene has the same size.
 
-`skills/html-anime-render/SKILL.md` owns the rest of the file, including the determinism rules. The film is silent, so do not add audio to a scene.
+`skills/html-anime-render/SKILL.md` owns the rest of the file, including the determinism rules. Scenes render silent, so do not add audio to the scene HTML. List sounds in the manifest's `audio` cues, which `npm run film:mix` adds after assembly.
 
 ## Done
 

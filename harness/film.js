@@ -18,6 +18,7 @@ export function compileFilm(manifest) {
     ids.add(character.id);
   }
   let cursor = 0;
+  const audio = [];
   const shots = scenes.map((scene, i) => {
     if (scene.characters?.some(id => !ids.has(id)))
       throw new Error(`Scene ${i + 1}: unknown character reference`);
@@ -29,6 +30,11 @@ export function compileFilm(manifest) {
     });
     if (!result.ok) throw new Error(`Scene ${i + 1}: ${result.error}`);
     const startFrame = cursor;
+    for (const [j, { file, frame = 0, gainDb = 0 }] of (scene.audio ?? []).entries()) {
+      if (!Number.isInteger(frame) || frame < 0 || frame >= result.frames)
+        throw new Error(`Scene ${i + 1}: audio[${j}].frame must be a whole frame from 0 to ${result.frames - 1}`);
+      audio.push({ file, shotId: id, startFrame: startFrame + frame, gainDb });
+    }
     cursor += result.frames;
     return {
       id,
@@ -41,6 +47,6 @@ export function compileFilm(manifest) {
     version: 1, title: title.trim(), fps: FPS, aspect,
     width: ASPECTS[aspect].w, height: ASPECTS[aspect].h,
     totalFrames: cursor, totalSeconds: cursor / FPS,
-    characters, shots
+    characters, shots, audio
   };
 }

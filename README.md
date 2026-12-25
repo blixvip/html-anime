@@ -105,8 +105,8 @@ npm run film:full
 
 Alternatively, set `CHROMIUM_PATH` to your system Chromium executable, as described in
 [Local end-to-end render](docs/LOCAL_RENDER.md). `film:full` runs preview generation,
-rendering, then assembly; its example output is `build/final/moonlight-promise.mp4`.
-The output is silent: audio mixing is not implemented. The example captures 1,440
+rendering, assembly, then audio mixing; its example output is `build/final/moonlight-promise.mp4`.
+The example manifest has no audio cues, so its film is silent. The example captures 1,440
 frames at 1920×1080 and 24 FPS, so a full render takes more time and disk space than
 the sheet compiler or the tests. Only render trusted local scene HTML.
 
@@ -116,12 +116,13 @@ the sheet compiler or the tests. Only render trusted local scene HTML.
 | `npm run film:preview` | Generate deterministic scene HTML and `timeline.json` in `build/preview/`. |
 | `npm run film:render` | Capture the preview scenes frame by frame and encode silent scene MP4s in `build/rendered/`. |
 | `npm run film:assemble -- build/preview/timeline.json build/rendered build/final/moonlight-promise.mp4` | Validate the scene files and concatenate them into the final silent MP4. |
+| `npm run film:mix -- <timeline.json> <assembled.mp4> <audio-dir> <output.mp4>` | Mix the manifest's audio cues onto the assembled film. See [Audio](docs/LOCAL_RENDER.md#audio). |
 
 For prerequisites, individual stages and current limitations, read
 [Local end-to-end render](docs/LOCAL_RENDER.md). The
 [Short Film Engine plan](docs/SHORT_FILM_ENGINE_PLAN.md) and
 [Rendering integration roadmap](docs/RENDERING_NEXT.md) record the design and
-earlier milestones; their planned audio and production features are not a claim
+earlier milestones; their planned production features are not a claim
 that those features are implemented.
 
 ## What is in the repo
@@ -138,6 +139,7 @@ that those features are implemented.
 - `harness/film-manifest.schema.json` and `harness/validate-manifest.js` — the manifest format, version 1, and its validator
 - `harness/preview-film.mjs` — timeline to scene HTML
 - `harness/render-film.mjs` and `harness/assemble-film.mjs` — scene HTML to silent scene MP4s, then the assembled film
+- `harness/mix-film.mjs` — audio cues onto the assembled film
 - `media/film.mp4` — Kokuyō, the film
 - `media/city.jpg`, `media/moon.jpg`, `media/fight.jpg`, `media/helm.jpg`, `media/ren.jpg` — stills from it
 - `films/roof/` — an 8 second reference. File shape and the color-dip cut, not a film to remix

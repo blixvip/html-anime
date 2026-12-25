@@ -17,7 +17,7 @@ The output is in `build/moonlight-promise/`. Each sheet's Build line targets `bu
 2. Render scenes with isolated browser processes and a fixed frame clock.
 3. Validate every scene video with ffprobe: exact dimensions, FPS, frame count, and audio layout.
 4. Concatenate using FFmpeg only after codec/timebase normalization; preserve frame-accurate duration.
-5. Add voice/music synchronization and quality gates.
+5. Add quality gates. Voice and music cues are mixed by `npm run film:mix`.
 6. Never execute untrusted generated scripts outside a sandbox.
 
 The current `compileBrief` accepts only 8/12/20-second scenes; this is intentional until a richer duration model is tested.

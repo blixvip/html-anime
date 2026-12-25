@@ -35,7 +35,7 @@ test("unknown film fields are named, even when the typo hides a required field",
 
 test("unknown scene fields are named with their scene number", () => {
   rejects({ ...base, scenes: [scene, { ...scene, dialog: "Wait." }] },
-    'Scene 2: unknown field "dialog" (allowed: seconds, logline, dialogue, script, characters)');
+    'Scene 2: unknown field "dialog" (allowed: seconds, logline, dialogue, script, characters, audio)');
 });
 
 test("character fields are checked and extra ones are kept", () => {
