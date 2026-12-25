@@ -132,6 +132,7 @@ that those features are implemented.
 - `skills/html-anime-timing/SKILL.md` — twos, holds, the smear
 - `skills/html-anime-camera/SKILL.md` — the cut and the frame
 - `skills/html-anime-render/SKILL.md` — the HyperFrames file
+- `skills/html-anime-continuity/SKILL.md` — several scenes, one cast
 - `harness/compile.js` — logline to sheet
 - `harness/film.js` and `harness/film-cli.mjs` — film manifest to timeline and per-scene shot sheets
 - `harness/film-manifest.schema.json` and `harness/validate-manifest.js` — the manifest format, version 1, and its validator
