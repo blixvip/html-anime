@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "html-anime film manifest",
-  "description": "Input to the multi-scene film pipeline. Audio cues and asset references are not part of version 1.",
+  "description": "Input to the multi-scene film pipeline. Asset references are not part of version 1.",
   "type": "object",
   "additionalProperties": false,
   "required": ["title", "scenes"],
@@ -71,6 +71,32 @@
             "description": "IDs from the character registry.",
             "type": "array",
             "items": { "type": "string" }
+          },
+          "audio": {
+            "description": "Sounds that start in this scene. A sound may play on into later scenes and is cut at the end of the film.",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["file"],
+              "properties": {
+                "file": {
+                  "description": "Path inside the audio directory given to film:mix.",
+                  "type": "string",
+                  "pattern": "\\S"
+                },
+                "frame": {
+                  "description": "Whole frame of this scene on which the sound starts, at 24 frames per second.",
+                  "type": "number",
+                  "default": 0
+                },
+                "gainDb": {
+                  "description": "Level change in decibels.",
+                  "type": "number",
+                  "default": 0
+                }
+              }
+            }
           }
         }
       }
