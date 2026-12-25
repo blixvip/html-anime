@@ -1,5 +1,6 @@
 import test, { afterEach, before, beforeEach } from "node:test";
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 
 class FakeClassList {
   constructor() {
@@ -188,6 +189,27 @@ function advanceTimers() {
 
 test("loading the page starts no interval", () => {
   assert.equal(intervals, 0);
+});
+
+test("every agent in the picker has its own note and command, matching the README", async () => {
+  const [html, readme] = await Promise.all(["index.html", "README.md"].map((file) =>
+    readFile(new URL(`../${file}`, import.meta.url), "utf8")));
+  const agents = [...html.matchAll(/name="agent" value="([^"]+)"/g)].map((match) => match[1]);
+  const rows = [...readme.matchAll(/^\| [^|]+ \| `([^`]+)` \| `([^`]+)` \|\r?$/gm)];
+  assert.ok(agents.includes("opencode") && agents.includes("gemini"));
+  assert.equal(rows.length, agents.length);
+  try {
+    for (const [i, agent] of agents.entries()) {
+      const [, file, open] = rows[i];
+      assert.equal(open.split(" ")[0], agent);
+      formValues.agent = agent;
+      for (const listener of elements.get("#sheet").listeners.get("input")) listener();
+      assert.ok(elements.get("#command").textContent.endsWith(`\n${open}`), `${agent} opens with ${open}`);
+      assert.ok(elements.get("#agent-note").textContent.includes(` reads ${file}`), `${agent} reads ${file}`);
+    }
+  } finally {
+    formValues.agent = "claude";
+  }
 });
 
 test("double clicking a copy button restores its original label", async () => {

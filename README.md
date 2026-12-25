@@ -84,6 +84,8 @@ console.log(sheet.ok ? sheet.markdown : sheet.error);
 | Codex | `AGENTS.md` | `codex` |
 | Cursor | `.cursor/rules/html-anime.mdc` | `cursor .` |
 | Grok | `AGENTS.md` | `grok` |
+| OpenCode | `AGENTS.md` | `opencode` |
+| Gemini CLI | `GEMINI.md` | `gemini` |
 
 ## Film pipeline
 

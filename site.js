@@ -27,6 +27,14 @@ const AGENTS = {
     note: "Grok reads AGENTS.md, then the skills.",
     command: "git clone https://github.com/blixvip/html-anime.git\ncd html-anime\ngrok",
   },
+  opencode: {
+    note: "OpenCode reads AGENTS.md, then the skills.",
+    command: "git clone https://github.com/blixvip/html-anime.git\ncd html-anime\nopencode",
+  },
+  gemini: {
+    note: "Gemini CLI reads GEMINI.md, then the skills.",
+    command: "git clone https://github.com/blixvip/html-anime.git\ncd html-anime\ngemini",
+  },
 };
 
 function paintSwatches() {
