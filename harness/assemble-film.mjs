@@ -35,6 +35,11 @@ export function parseRate(rate) {
 export function validateProbe(probe, shot, film) {
   const stream = probe.streams?.find(s => s.codec_type === "video");
   if (!stream) throw new Error(`${shot.id}: no video stream`);
+  validateStream(stream, probe, shot, film);
+  return stream;
+}
+
+function validateStream(stream, probe, shot, film) {
   if (stream.width !== film.width || stream.height !== film.height)
     throw new Error(`${shot.id}: incorrect dimensions (expected ${film.width}x${film.height}, got ${stream.width}x${stream.height})`);
   let fps;
@@ -46,6 +51,10 @@ export function validateProbe(probe, shot, film) {
     throw new Error(`${shot.id}: incorrect frame count (expected ${shot.frames}, got ${stream.nb_frames ?? "none"})`);
   if (probe.streams.some(s => s.codec_type === "audio"))
     throw new Error(`${shot.id}: shot must be silent; mix audio after assembly`);
+}
+
+function isNormalizedH264(stream) {
+  return stream.codec_name === "h264" && stream.pix_fmt === "yuv420p";
 }
 
 export function validateTimeline(film) {
@@ -76,37 +85,58 @@ export async function assembleFilm(timelinePath, shotsDirectory, outputPath, opt
   const out = resolve(outputPath);
   await mkdir(resolve(out, ".."), { recursive: true });
   const normalized = [];
+  const streams = [];
   for (const shot of film.shots) {
     const source = join(resolve(shotsDirectory), `${shot.id}.mp4`);
     const raw = await runCommand("ffprobe", ["-v", "error", "-show_streams", "-of", "json", source]);
-    validateProbe(JSON.parse(raw), shot, film);
+    streams.push(validateProbe(JSON.parse(raw), shot, film));
     normalized.push(source);
   }
-  // Concat demuxer requires matching encoding parameters; re-encode each input
-  // into an identical H.264 stream to avoid codec/timebase discontinuities.
-  const temporaryDir = resolve(out + ".parts");
   // Clear parts from an earlier run first, so a crash cannot leave stale files
   // to be concatenated into this film.
+  const temporaryDir = resolve(out + ".parts");
   await rm(temporaryDir, { recursive: true, force: true });
   await mkdir(temporaryDir, { recursive: true });
   try {
-    const parts = [];
-    for (let i = 0; i < normalized.length; i++) {
-      const part = join(temporaryDir, `part-${String(i).padStart(3, "0")}.mp4`);
-      await runCommand("ffmpeg", ["-y", "-i", normalized[i], "-an", "-vf", `fps=${film.fps},format=yuv420p`,
-        "-c:v", "libx264", "-preset", "medium", "-crf", "18",
-        "-r", String(film.fps), "-video_track_timescale", String(film.fps * 1000),
-        "-frames:v", String(film.shots[i].frames), part]);
-      parts.push(part);
+    // Stream copy is only safe when every shot has the same H.264 parameter set
+    // (profile, level, SPS/PPS extradata, time base) and already has the output
+    // encoding the fallback would produce (H.264, yuv420p). Anything else is re-encoded.
+    const first = streams[0];
+    const sameParameters = streams.every(s => isNormalizedH264(s) &&
+      s.profile === first.profile && s.level === first.level &&
+      s.time_base === first.time_base &&
+      s.extradata === first.extradata && s.extradata_size === first.extradata_size);
+    if (sameParameters) {
+      // Fast path: the shots already share one stream layout, so the concat
+      // demuxer joins the packets without decoding or encoding a frame. The list
+      // is written by this program from the resolved shot paths, not from user input.
+      const listPath = join(temporaryDir, "concat.txt");
+      const list = normalized.map(p => `file '${p.replace(/'/g, "'\\''")}'\n`).join("");
+      await writeFile(listPath, list);
+      await runCommand("ffmpeg", ["-y", "-f", "concat", "-safe", "0", "-i", listPath,
+        "-an", "-c:v", "copy", "-frames:v", String(film.totalFrames), out]);
+    } else {
+      // Fallback for mismatched stream parameters: the concat demuxer requires
+      // matching encoding parameters, so re-encode each input into an identical
+      // H.264 stream to avoid codec/timebase discontinuities.
+      const parts = [];
+      for (let i = 0; i < normalized.length; i++) {
+        const part = join(temporaryDir, `part-${String(i).padStart(3, "0")}.mp4`);
+        await runCommand("ffmpeg", ["-y", "-i", normalized[i], "-an", "-vf", `fps=${film.fps},format=yuv420p`,
+          "-c:v", "libx264", "-preset", "medium", "-crf", "18",
+          "-r", String(film.fps), "-video_track_timescale", String(film.fps * 1000),
+          "-frames:v", String(film.shots[i].frames), part]);
+        parts.push(part);
+      }
+      // Use concat filter, not a shell or user-controlled concat script.
+      const args = ["-y"];
+      for (const part of parts) args.push("-i", part);
+      const labels = parts.map((_, i) => `[${i}:v:0]`).join("");
+      args.push("-filter_complex", `${labels}concat=n=${parts.length}:v=1:a=0[outv]`,
+        "-map", "[outv]", "-an", "-c:v", "libx264", "-crf", "18", "-preset", "medium",
+        "-pix_fmt", "yuv420p", "-r", String(film.fps), "-frames:v", String(film.totalFrames), out);
+      await runCommand("ffmpeg", args);
     }
-    // Use concat filter, not a shell or user-controlled concat script.
-    const args = ["-y"];
-    for (const part of parts) args.push("-i", part);
-    const labels = parts.map((_, i) => `[${i}:v:0]`).join("");
-    args.push("-filter_complex", `${labels}concat=n=${parts.length}:v=1:a=0[outv]`,
-      "-map", "[outv]", "-an", "-c:v", "libx264", "-crf", "18", "-preset", "medium",
-      "-pix_fmt", "yuv420p", "-r", String(film.fps), "-frames:v", String(film.totalFrames), out);
-    await runCommand("ffmpeg", args);
     const finalProbe = JSON.parse(await runCommand("ffprobe", ["-v", "error", "-show_streams", "-of", "json", out]));
     validateProbe(finalProbe, { id: "final", frames: film.totalFrames }, film);
     return out;
