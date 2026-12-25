@@ -180,6 +180,7 @@ body.is-live .serve-hint { display: none; }
 }
 
 .still {
+  position: relative;
   display: block;
   width: 100%;
   padding: 0;
@@ -195,9 +196,16 @@ body.is-live .serve-hint { display: none; }
 }
 
 .still:hover,
-.still.is-on,
+.still[aria-pressed="true"],
 .still:focus-visible {
   border-color: #e23b4a;
+}
+
+.still[aria-pressed="true"]::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  border-bottom: 6px solid #e23b4a;
 }
 
 .desk {
