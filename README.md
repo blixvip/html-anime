@@ -87,7 +87,9 @@ console.log(sheet.ok ? sheet.markdown : sheet.error);
 
 ## Film pipeline
 
-The multi-scene pipeline starts from a JSON film manifest. From the repository root:
+The multi-scene pipeline starts from a JSON film manifest. Its fields are defined in
+[`harness/film-manifest.schema.json`](harness/film-manifest.schema.json), and unknown or
+misspelled film and scene fields are rejected by name. From the repository root:
 
 ```sh
 npm install
@@ -130,8 +132,10 @@ that those features are implemented.
 - `skills/html-anime-timing/SKILL.md` — twos, holds, the smear
 - `skills/html-anime-camera/SKILL.md` — the cut and the frame
 - `skills/html-anime-render/SKILL.md` — the HyperFrames file
+- `skills/html-anime-continuity/SKILL.md` — several scenes, one cast
 - `harness/compile.js` — logline to sheet
 - `harness/film.js` and `harness/film-cli.mjs` — film manifest to timeline and per-scene shot sheets
+- `harness/film-manifest.schema.json` and `harness/validate-manifest.js` — the manifest format, version 1, and its validator
 - `harness/preview-film.mjs` — timeline to scene HTML
 - `harness/lint-scene.mjs` — checks scene HTML against the determinism rules; the renderer runs it first
 - `harness/render-film.mjs` and `harness/assemble-film.mjs` — scene HTML to silent scene MP4s, then the assembled film

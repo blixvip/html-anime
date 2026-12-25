@@ -7,7 +7,7 @@
 import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { join, resolve } from "node:path";
-import { pathToFileURL } from "node:url";
+import { isMain } from "./is-main.js";
 
 const require = createRequire(import.meta.url);
 const gsapVersion = require("../package.json").dependencies.gsap;
@@ -133,7 +133,7 @@ export async function lintScenes(shots, htmlDir) {
   }
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+if (isMain(import.meta.url)) {
   const files = process.argv.slice(2);
   if (files.length === 0) {
     console.error("Usage: node harness/lint-scene.mjs <scene.html> [...]");

@@ -11,6 +11,7 @@ import { spawn } from "node:child_process";
 import { createRequire } from "node:module";
 import { validateTimeline, appendStderrTail } from "./assemble-film.mjs";
 import { lintScenes } from "./lint-scene.mjs";
+import { isMain } from "./is-main.js";
 
 const require = createRequire(import.meta.url);
 
@@ -228,7 +229,7 @@ export async function renderShots(timelinePath, htmlDir, outputDir, options = {}
   return output;
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+if (isMain(import.meta.url)) {
   const [timeline, htmlDir, outputDir] = process.argv.slice(2);
   if (!timeline || !htmlDir || !outputDir) {
     console.error("Usage: node harness/render-film.mjs <timeline.json> <html-scenes-dir> <output-dir>");
