@@ -172,6 +172,27 @@ body.is-live .serve-hint { display: none; }
   color: #b7c0d6;
 }
 
+.theater h2,
+.theater h3 { color: #eef0f4; }
+
+.theater h2 { margin-bottom: 14px; }
+
+.theater h3 {
+  margin: 18px 0 8px;
+  font-size: 16px;
+}
+
+.transcript {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 15px;
+  line-height: 1.6;
+  color: #b7c0d6;
+}
+
+.transcript b { color: #eef0f4; }
+
 .stills {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
