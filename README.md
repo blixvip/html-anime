@@ -137,6 +137,7 @@ that those features are implemented.
 - `harness/film.js` and `harness/film-cli.mjs` — film manifest to timeline and per-scene shot sheets
 - `harness/film-manifest.schema.json` and `harness/validate-manifest.js` — the manifest format, version 1, and its validator
 - `harness/preview-film.mjs` — timeline to scene HTML
+- `harness/lint-scene.mjs` — checks scene HTML against the determinism rules; the renderer runs it first
 - `harness/render-film.mjs` and `harness/assemble-film.mjs` — scene HTML to silent scene MP4s, then the assembled film
 - `media/film.mp4` — Kokuyō, the film
 - `media/city.jpg`, `media/moon.jpg`, `media/fight.jpg`, `media/helm.jpg`, `media/ren.jpg` — stills from it

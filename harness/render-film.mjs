@@ -10,6 +10,7 @@ import { pathToFileURL } from "node:url";
 import { spawn } from "node:child_process";
 import { createRequire } from "node:module";
 import { validateTimeline, appendStderrTail } from "./assemble-film.mjs";
+import { lintScenes } from "./lint-scene.mjs";
 import { isMain } from "./is-main.js";
 
 const require = createRequire(import.meta.url);
@@ -155,6 +156,7 @@ export async function renderShots(timelinePath, htmlDir, outputDir, options = {}
   const film = JSON.parse(await readFile(resolve(timelinePath), "utf8"));
   validateRenderConfig(film);
   await checkFfmpeg(options.ffmpegPath ?? "ffmpeg");
+  await lintScenes(film.shots, htmlDir);
   const { chromium } = await import("playwright");
   const gsapSource = require.resolve("gsap/dist/gsap.min.js");
   const { readFile: read } = await import("node:fs/promises");
